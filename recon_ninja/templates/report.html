@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReconNinja Report — {{ result.target }}</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Outfit:wght@300;400;600;700&display=swap');
+
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --bg-card: #1a2332;
+            --bg-card-hover: #1f2b3d;
+            --border: #2a3a4e;
+            --text-primary: #e2e8f0;
+            --text-secondary: #8892a4;
+            --text-muted: #5a6577;
+            --accent-cyan: #06d6a0;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --severity-critical: #ef4444;
+            --severity-high: #f97316;
+            --severity-medium: #eab308;
+            --severity-low: #06d6a0;
+            --severity-unknown: #6b7280;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        code, .mono { font-family: 'JetBrains Mono', monospace; }
+
+        .header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, #0f1729 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 2.5rem 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(6,214,160,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 50%, rgba(59,130,246,0.06) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .header-content { position: relative; max-width: 1200px; margin: 0 auto; }
+
+        .logo { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; }
+        .logo-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem;
+        }
+        .logo-text { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+        .logo-text span { color: var(--accent-cyan); }
+
+        .header h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.03em; margin-bottom: 0.5rem; }
+
+        .meta-grid { display: flex; gap: 2rem; flex-wrap: wrap; margin-top: 1rem; }
+        .meta-item { display: flex; flex-direction: column; gap: 0.15rem; }
+        .meta-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+        .meta-value { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--accent-cyan); }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem 3rem 4rem; }
+
+        /* Stats */
+        .stats-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 2.5rem; }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; text-align: center; }
+        .stat-number { font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+        .stat-number.green { color: var(--accent-cyan); }
+        .stat-number.blue { color: var(--accent-blue); }
+        .stat-number.orange { color: var(--severity-high); }
+        .stat-number.red { color: var(--severity-critical); }
+        .stat-number.purple { color: var(--accent-purple); }
+        .stat-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); margin-top: 0.25rem; }
+
+        /* Sections */
+        .section { margin-bottom: 2rem; }
+        .section-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+        .section-header h2 { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; }
+        .section-badge { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 20px; padding: 0.2rem 0.6rem; color: var(--text-secondary); }
+
+        /* OS Hint */
+        .os-hint { background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.25); border-radius: 8px; padding: 0.75rem 1.25rem; margin-bottom: 1.5rem; font-size: 0.88rem; color: var(--accent-purple); display: flex; align-items: center; gap: 0.5rem; }
+
+        /* Port Table */
+        .port-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.88rem; }
+        .port-table thead th { background: var(--bg-secondary); padding: 0.75rem 1rem; text-align: left; font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+        .port-table thead th:first-child { border-radius: 8px 0 0 0; }
+        .port-table thead th:last-child { border-radius: 0 8px 0 0; }
+        .port-table tbody td { padding: 0.7rem 1rem; border-bottom: 1px solid rgba(42, 58, 78, 0.5); vertical-align: top; }
+        .port-table tbody tr:hover { background: var(--bg-card-hover); }
+        .port-number { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent-cyan); }
+        .state-badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+        .state-open { background: rgba(6,214,160,0.15); color: var(--accent-cyan); }
+        .service-name { color: var(--accent-blue); font-weight: 500; }
+        .version-text { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--text-secondary); }
+
+        /* Expandable banner */
+        .banner-cell { max-width: 350px; }
+        .banner-preview {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text-muted);
+            cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .banner-preview:hover { color: var(--text-secondary); }
+        .banner-preview.expanded { white-space: pre-wrap; word-break: break-all; }
+
+        /* CVE Cards */
+        .cve-list { display: flex; flex-direction: column; gap: 0.75rem; }
+        .cve-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; border-left: 3px solid var(--severity-unknown); transition: background 0.15s; }
+        .cve-card:hover { background: var(--bg-card-hover); }
+        .cve-card.critical { border-left-color: var(--severity-critical); }
+        .cve-card.high { border-left-color: var(--severity-high); }
+        .cve-card.medium { border-left-color: var(--severity-medium); }
+        .cve-card.low { border-left-color: var(--severity-low); }
+
+        .cve-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+        .cve-id { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 0.95rem; }
+        .severity-badge { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.2rem 0.55rem; border-radius: 4px; }
+        .severity-badge.critical { background: rgba(239,68,68,0.2); color: var(--severity-critical); }
+        .severity-badge.high { background: rgba(249,115,22,0.2); color: var(--severity-high); }
+        .severity-badge.medium { background: rgba(234,179,8,0.2); color: var(--severity-medium); }
+        .severity-badge.low { background: rgba(6,214,160,0.2); color: var(--severity-low); }
+        .severity-badge.unknown { background: rgba(107,114,128,0.2); color: var(--severity-unknown); }
+        .cvss-score { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--text-secondary); }
+        .cve-port-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 4px; padding: 0.15rem 0.45rem; color: var(--text-muted); margin-left: auto; }
+        .cve-desc { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; }
+        .cve-refs { margin-top: 0.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .cve-refs a { font-size: 0.72rem; color: var(--accent-blue); text-decoration: none; font-family: 'JetBrains Mono', monospace; opacity: 0.7; transition: opacity 0.15s; }
+        .cve-refs a:hover { opacity: 1; text-decoration: underline; }
+
+        /* Recommendations */
+        .rec-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 0.5rem; }
+        .rec-card.high { border-left: 3px solid var(--severity-high); }
+        .rec-card.info { border-left: 3px solid var(--accent-blue); }
+        .rec-service { font-weight: 600; font-size: 0.88rem; color: var(--accent-blue); margin-bottom: 0.25rem; }
+        .rec-text { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5; }
+
+        .empty-state { text-align: center; padding: 3rem; color: var(--text-muted); }
+        .empty-state .icon { font-size: 2rem; margin-bottom: 0.5rem; }
+
+        .footer { text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.75rem; border-top: 1px solid var(--border); }
+        .footer a { color: var(--accent-cyan); text-decoration: none; }
+
+        .disclaimer { background: rgba(234,179,8,0.08); border: 1px solid rgba(234,179,8,0.2); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 2rem; font-size: 0.82rem; color: var(--severity-medium); line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">🥷</div>
+                <div class="logo-text">Recon<span>Ninja</span></div>
+            </div>
+            <h1>Reconnaissance Report</h1>
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <span class="meta-label">Target</span>
+                    <span class="meta-value">{{ result.target }}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">IP Address</span>
+                    <span class="meta-value">{{ result.ip }}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Scan Type</span>
+                    <span class="meta-value">TCP {{ result.scan_type | upper }}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Ports Scanned</span>
+                    <span class="meta-value">{{ result.ports | length }}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Duration</span>
+                    <span class="meta-value">{{ "%.2f"|format(result.duration) }}s</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Generated</span>
+                    <span class="meta-value">{{ timestamp }}</span>
+                </div>
+                {% if result.os_hint %}
+                <div class="meta-item">
+                    <span class="meta-label">Likely OS</span>
+                    <span class="meta-value">{{ result.os_hint }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="disclaimer">
+            ⚠️ <strong>Disclaimer:</strong> This report is generated for authorized security assessments only.
+            Unauthorized scanning of systems you do not own or have explicit permission to test is illegal.
+            CVE data is sourced from public databases and may include false positives — always verify findings manually.
+        </div>
+
+        {% if result.os_hint %}
+        <div class="os-hint">
+            🖥 <strong>OS Detection:</strong> Banners suggest the target is likely running <strong>{{ result.os_hint }}</strong>
+        </div>
+        {% endif %}
+
+        <div class="stats-bar">
+            <div class="stat-card">
+                <div class="stat-number green">{{ result.open_ports | length }}</div>
+                <div class="stat-label">Open Ports</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number blue">{{ result.ports | length }}</div>
+                <div class="stat-label">Ports Scanned</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number orange">{{ fingerprinted }}</div>
+                <div class="stat-label">Services Identified</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number red">{{ total_cves }}</div>
+                <div class="stat-label">CVEs Found</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number purple">{{ critical_cves }}</div>
+                <div class="stat-label">Critical / High</div>
+            </div>
+        </div>
+
+        <!-- OPEN PORTS TABLE -->
+        <div class="section">
+            <div class="section-header">
+                <h2>Open Ports &amp; Services</h2>
+                <span class="section-badge">{{ result.open_ports | length }} found</span>
+            </div>
+
+            {% if result.open_ports %}
+            <table class="port-table">
+                <thead>
+                    <tr>
+                        <th>Port</th>
+                        <th>State</th>
+                        <th>Service</th>
+                        <th>Version</th>
+                        <th>Banner</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for port in result.open_ports %}
+                    <tr>
+                        <td><span class="port-number">{{ port.port }}</span></td>
+                        <td><span class="state-badge state-{{ port.state }}">{{ port.state }}</span></td>
+                        <td><span class="service-name">{{ port.service }}</span></td>
+                        <td><span class="version-text">{{ port.version or '—' }}</span></td>
+                        <td class="banner-cell">
+                            {% if port.banner %}
+                            <span class="banner-preview" data-full="{{ port.banner }}" title="Click to expand/collapse">{{ port.banner[:80] }}{% if port.banner|length > 80 %}…{% endif %}</span>
+                            {% else %}
+                            <span class="banner-preview">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <div class="icon">🛡️</div>
+                <p>No open ports detected on target.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- CVE FINDINGS -->
+        <div class="section">
+            <div class="section-header">
+                <h2>Vulnerability Assessment</h2>
+                <span class="section-badge">{{ total_cves }} CVEs</span>
+            </div>
+
+            {% if all_cves %}
+            <div class="cve-list">
+                {% for cve in all_cves %}
+                <div class="cve-card {{ cve.severity | lower }}">
+                    <div class="cve-header">
+                        <span class="cve-id">{{ cve.cve_id }}</span>
+                        <span class="severity-badge {{ cve.severity | lower }}">{{ cve.severity }}</span>
+                        <span class="cvss-score">CVSS {{ cve.cvss_score }}</span>
+                        <span class="cve-port-tag">port {{ cve.port }}/{{ cve.service }}</span>
+                    </div>
+                    <p class="cve-desc">{{ cve.description }}</p>
+                    {% if cve.references %}
+                    <div class="cve-refs">
+                        {% for ref in cve.references[:2] %}
+                        <a href="{{ ref }}" target="_blank" rel="noopener">{{ ref | truncate(60) }}</a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="icon">✅</div>
+                <p>No known CVEs found for detected services. Manual verification recommended.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- RECOMMENDATIONS -->
+        {% if recommendations %}
+        <div class="section">
+            <div class="section-header">
+                <h2>Recommendations</h2>
+                <span class="section-badge">{{ recommendations | length }} items</span>
+            </div>
+
+            {% for rec in recommendations %}
+            <div class="rec-card {{ 'high' if rec.severity == 'HIGH' else 'info' }}">
+                <div class="rec-service">{{ '🔴' if rec.severity == 'HIGH' else 'ℹ️' }} {{ rec.service }}</div>
+                <div class="rec-text">{{ rec.recommendation }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="footer">
+        Generated by <a href="https://github.com/kami114hx/recon-ninja">ReconNinja</a> v1.0.0 &mdash;
+        For authorized security assessments only.
+    </div>
+
+    <script>
+        // Expand full banner on click
+        document.querySelectorAll('.banner-preview').forEach(el => {
+            const full = el.getAttribute('data-full');
+            if (full) {
+                el.addEventListener('click', () => {
+                    if (el.classList.contains('expanded')) {
+                        el.textContent = full.substring(0, 80) + (full.length > 80 ? '…' : '');
+                    } else {
+                        el.textContent = full;
+                    }
+                    el.classList.toggle('expanded');
+                });
+            }
+        });
+    </script>
+</body>
+</html>
